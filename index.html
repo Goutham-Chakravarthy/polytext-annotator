@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/variables.css?v=4">
-  <link rel="stylesheet" href="css/layout.css?v=4">
-  <link rel="stylesheet" href="css/components.css?v=4">
+  <link rel="stylesheet" href="css/variables.css?v=6">
+  <link rel="stylesheet" href="css/layout.css?v=6">
+  <link rel="stylesheet" href="css/components.css?v=6">
 </head>
 <body>
   <div id="protocolBanner" class="protocol-banner" hidden>
@@ -115,6 +115,7 @@
         </button>
         <button type="button" class="btn btn--sm btn--ghost" id="btnBatchDraw" title="Draw multiple boxes without auto-focusing text input (B)">Batch Draw</button>
         <button type="button" class="btn btn--sm btn--ghost" id="btnToggleLabels" title="Show or hide text labels on canvas">Labels</button>
+        <button type="button" class="btn btn--sm btn--ghost btn--lang" id="btnLang" title="Switch typing mode: English / Kannada Nudi layout (Alt+K)" aria-label="Switch typing language between English and Kannada" aria-pressed="false">EN</button>
 
         <span class="hud-sep" aria-hidden="true"></span>
 
@@ -290,8 +291,11 @@
           <span>Batch Draw toggle</span>
           <div class="shortcut-keys"><kbd>B</kbd></div>
 
+          <span>Switch Kannada (Nudi) / English</span>
+          <div class="shortcut-keys"><kbd>Alt</kbd>+<kbd>K</kbd></div>
+
           <span>Next polygon input (typing)</span>
-          <div class="shortcut-keys"><kbd>Enter</kbd></div>
+          <div class="shortcut-keys"><kbd>Tab</kbd> / <kbd>Enter</kbd></div>
 
           <span>Toggle ### illegible</span>
           <div class="shortcut-keys"><kbd>I</kbd> / <kbd>Alt</kbd>+<kbd>I</kbd></div>
@@ -329,6 +333,6 @@
       document.getElementById('protocolBanner').hidden = false;
     }
   </script>
-  <script type="module" src="js/app.js?v=5"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

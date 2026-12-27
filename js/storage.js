@@ -7,7 +7,7 @@ import {
   DB_CONFIG,
   DEFAULT_EXPORT_PREFIX,
   STORAGE_KEYS,
-} from './config.js?v=4';
+} from './config.js?v=6';
 
 let dbPromise = null;
 

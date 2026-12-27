@@ -3,6 +3,7 @@
  * with explicit Lock/Edit controls, autocomplete labels, toasts, and status bar.
  */
 
+import { handleNudiKeydown } from './kannada.js?v=6';
 import {
   canRedo,
   canUndo,
@@ -11,7 +12,7 @@ import {
   getFilteredEntries,
   getRecentLabels,
   state,
-} from './state.js?v=4';
+} from './state.js?v=6';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -71,6 +72,17 @@ export function updateControls() {
   $('btnRedo').disabled = !canRedo();
   $('btnToggleLabels').classList.toggle('btn--active', state.showLabels);
   $('btnBatchDraw').classList.toggle('btn--active', state.batchDraw);
+  const btnLang = $('btnLang');
+  if (btnLang) {
+    const isKn = state.inputLang === 'kn';
+    btnLang.textContent = isKn ? 'ಕ' : 'EN';
+    btnLang.classList.toggle('btn--active', isKn);
+    btnLang.setAttribute('aria-pressed', String(isKn));
+    btnLang.title = isKn
+      ? 'Kannada Nudi layout ON — click or Alt+K to switch to English'
+      : 'English mode — click or Alt+K to switch to Kannada (Nudi layout)';
+  }
+  syncInputLangAttributes();
   const btnPan = $('btnPan');
   if (btnPan) {
     btnPan.classList.toggle('btn--active', state.panMode);
@@ -217,6 +229,21 @@ export function renderQueue(onJump) {
 /**
  * Sync visual selection ring on polygon cards without re-rendering inputs.
  */
+function inputPlaceholderForLang() {
+  return state.inputLang === 'kn'
+    ? 'ಕನ್ನಡ (Nudi layout) · Alt+K for EN'
+    : 'Enter English / text · Alt+K for ಕ';
+}
+
+export function syncInputLangAttributes() {
+  const placeholder = inputPlaceholderForLang();
+  const lang = state.inputLang === 'kn' ? 'kn' : 'en';
+  document.querySelectorAll('#polyList .poly-input').forEach((el) => {
+    el.lang = lang;
+    el.placeholder = placeholder;
+  });
+}
+
 export function markSelectedCard() {
   const cards = $('polyList').querySelectorAll('.poly-card');
   cards.forEach((card, i) => {
@@ -305,10 +332,10 @@ export function renderPolygonList(handlers) {
     input.type = 'text';
     input.className = 'poly-input';
     input.setAttribute('list', 'recentLabels');
-    input.lang = 'kn';
+    input.lang = state.inputLang === 'kn' ? 'kn' : 'en';
     input.spellcheck = false;
     input.autocomplete = 'off';
-    input.placeholder = 'ಪಠ್ಯ / Enter transcription';
+    input.placeholder = inputPlaceholderForLang();
     input.value = poly.transcription;
     input.disabled = poly.illegibility;
 
@@ -375,6 +402,19 @@ export function renderPolygonList(handlers) {
           focusPolygonInput(nextIdx);
         } else {
           input.blur();
+        }
+        return;
+      }
+      if (
+        state.inputLang === 'kn' &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !input.disabled &&
+        e.key.length === 1
+      ) {
+        if (handleNudiKeydown(input, e.key)) {
+          e.preventDefault();
         }
       }
     });

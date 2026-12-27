@@ -9,7 +9,7 @@
  *     are that polygon's corners unlocked for rearranging.
  */
 
-import { COLORS, INTERACTION, VIEW_LIMITS, getPolygonColor } from './config.js?v=4';
+import { COLORS, INTERACTION, VIEW_LIMITS, getPolygonColor } from './config.js?v=6';
 import {
   imgToScreen,
   isNearPoint,
@@ -17,14 +17,14 @@ import {
   polygonAnchor,
   rectFromCorners,
   screenToImg,
-} from './geometry.js?v=4';
+} from './geometry.js?v=6';
 import {
   currentPolys,
   markDataChanged,
   pushUndoSnapshot,
   saveState,
   state,
-} from './state.js?v=4';
+} from './state.js?v=6';
 
 const SCROLL_MIN_THUMB = 28;
 const SCROLL_OVERSCROLL_CAP = 120;

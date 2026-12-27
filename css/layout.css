@@ -273,6 +273,13 @@ body {
   flex-shrink: 0;
 }
 
+.btn--lang {
+  min-width: 34px;
+  font-family: var(--font-kannada);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
 /* Edit Mode Banner */
 .edit-banner {
   position: absolute;

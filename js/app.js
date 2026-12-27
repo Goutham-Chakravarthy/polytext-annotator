@@ -3,15 +3,15 @@
  * explicit Edit/Lock toggle, auto-save in IndexedDB, and validated UTF-8 Label.txt import/export.
  */
 
-import { AnnotatorCanvas } from './canvas.js?v=4';
-import { INTERACTION, STORAGE_KEYS, VIEW_LIMITS } from './config.js?v=4';
+import { AnnotatorCanvas } from './canvas.js?v=6';
+import { INTERACTION, STORAGE_KEYS, VIEW_LIMITS } from './config.js?v=6';
 import {
   exportLabelFile,
   extractDroppedFiles,
   importLabelFile,
   mergeImageFiles,
   normalizePrefix,
-} from './io.js?v=4';
+} from './io.js?v=6';
 import {
   currentFilename,
   currentPolys,
@@ -27,8 +27,8 @@ import {
   saveState,
   state,
   undo,
-} from './state.js?v=4';
-import { saveWorkspaceImages } from './storage.js?v=4';
+} from './state.js?v=6';
+import { saveWorkspaceImages } from './storage.js?v=6';
 import {
   $,
   applyTheme,
@@ -42,7 +42,7 @@ import {
   updateControls,
   updateCursorReadout,
   updateZoomReadout,
-} from './ui.js?v=5';
+} from './ui.js?v=6';
 
 let clearArmedFor = null;
 let clearArmTimer = null;
@@ -451,6 +451,24 @@ function bindEvents() {
   $('btnUndo').addEventListener('click', performUndo);
   $('btnRedo').addEventListener('click', performRedo);
 
+  const toggleInputLang = () => {
+    state.inputLang = state.inputLang === 'kn' ? 'en' : 'kn';
+    savePreferences();
+    updateControls();
+    notify(
+      state.inputLang === 'kn'
+        ? 'Kannada (Nudi layout) ON — type Unicode Kannada directly (keep desktop Nudi OFF). Alt+K for English.'
+        : 'English mode ON — plain English/numbers pass through. Alt+K for Kannada.',
+      'info'
+    );
+  };
+
+  $('btnLang').addEventListener('pointerdown', (e) => {
+    // Keep cursor focus inside the active polygon input when toggling from toolbar
+    e.preventDefault();
+  });
+  $('btnLang').addEventListener('click', toggleInputLang);
+
   $('btnToggleLabels').addEventListener('click', () => {
     state.showLabels = !state.showLabels;
     savePreferences();
@@ -562,6 +580,12 @@ function bindEvents() {
     if (mod && e.key.toLowerCase() === 's') {
       e.preventDefault();
       if (!e.repeat) markDoneAndNext();
+      return;
+    }
+
+    if (e.altKey && !mod && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (!e.repeat) toggleInputLang();
       return;
     }
 
