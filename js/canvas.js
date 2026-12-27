@@ -9,7 +9,7 @@
  *     are that polygon's corners unlocked for rearranging.
  */
 
-import { COLORS, INTERACTION, VIEW_LIMITS, getPolygonColor } from './config.js?v=3';
+import { COLORS, INTERACTION, VIEW_LIMITS, getPolygonColor } from './config.js?v=4';
 import {
   imgToScreen,
   isNearPoint,
@@ -17,14 +17,18 @@ import {
   polygonAnchor,
   rectFromCorners,
   screenToImg,
-} from './geometry.js?v=3';
+} from './geometry.js?v=4';
 import {
   currentPolys,
   markDataChanged,
   pushUndoSnapshot,
   saveState,
   state,
-} from './state.js?v=3';
+} from './state.js?v=4';
+
+const SCROLL_MIN_THUMB = 28;
+const SCROLL_OVERSCROLL_CAP = 120;
+const SCROLL_OVERSCROLL_RATIO = 0.25;
 
 export class AnnotatorCanvas {
   /**
@@ -36,15 +40,23 @@ export class AnnotatorCanvas {
    *   onZoomChange: (scale: number) => void,
    *   onNotify: (msg: string, variant?: string) => void,
    * }} callbacks
+   * @param {{
+   *   hTrack?: HTMLElement | null,
+   *   hThumb?: HTMLElement | null,
+   *   vTrack?: HTMLElement | null,
+   *   vThumb?: HTMLElement | null,
+   * }} [scrollbars]
    */
-  constructor(canvas, callbacks) {
+  constructor(canvas, callbacks, scrollbars = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.cb = callbacks;
+    this.scrollbars = scrollbars;
     this.rafId = null;
 
     this._observeResize();
     this._bindEvents();
+    this._bindScrollbarEvents();
   }
 
   _observeResize() {
@@ -101,6 +113,150 @@ export class AnnotatorCanvas {
     this.render();
   }
 
+  panBy(dx, dy) {
+    if (!state.img || (!dx && !dy)) return;
+    state.view.x += dx;
+    state.view.y += dy;
+    this.scheduleRender();
+  }
+
+  refreshCursor() {
+    this._updateCursor(state.mouseScreen);
+  }
+
+  _axisScrollMetrics(axis) {
+    const isX = axis === 'x';
+    const vw = (isX ? this.canvas.clientWidth : this.canvas.clientHeight) || 1;
+    const iw = (isX ? state.img.width : state.img.height) * state.view.s;
+    const viewOffset = isX ? state.view.x : state.view.y;
+    const scrollPos = -viewOffset;
+    const overflow = iw > vw - 2 || viewOffset < -1 || viewOffset + iw > vw + 1;
+    const pad = Math.min(vw * SCROLL_OVERSCROLL_RATIO, SCROLL_OVERSCROLL_CAP);
+    const minPos = Math.min(-pad, scrollPos);
+    const maxPos = Math.max(iw + pad, scrollPos + vw);
+    const contentSpan = maxPos - minPos;
+    const scrollable = Math.max(1, contentSpan - vw);
+    const fraction = Math.max(0, Math.min(1, (scrollPos - minPos) / scrollable));
+    const thumbRatio = Math.min(1, vw / contentSpan);
+    return { overflow, minPos, scrollable, fraction, thumbRatio };
+  }
+
+  _updateScrollbars() {
+    const { hTrack, hThumb, vTrack, vThumb } = this.scrollbars;
+    if (!state.img) {
+      if (hTrack) hTrack.hidden = true;
+      if (vTrack) vTrack.hidden = true;
+      return;
+    }
+
+    if (hTrack && hThumb) {
+      const m = this._axisScrollMetrics('x');
+      hTrack.hidden = !m.overflow;
+      if (m.overflow) {
+        const trackLen = hTrack.clientWidth;
+        if (trackLen > 0) {
+          const inner = Math.max(0, trackLen - 4);
+          const thumbLen = Math.max(SCROLL_MIN_THUMB, Math.min(inner, Math.round(inner * m.thumbRatio)));
+          const maxOffset = Math.max(0, inner - thumbLen);
+          const offset = Math.round(m.fraction * maxOffset);
+          hThumb.style.width = `${thumbLen}px`;
+          hThumb.style.transform = `translateX(${offset}px)`;
+        }
+      }
+    }
+
+    if (vTrack && vThumb) {
+      const m = this._axisScrollMetrics('y');
+      vTrack.hidden = !m.overflow;
+      if (m.overflow) {
+        const trackLen = vTrack.clientHeight;
+        if (trackLen > 0) {
+          const inner = Math.max(0, trackLen - 4);
+          const thumbLen = Math.max(SCROLL_MIN_THUMB, Math.min(inner, Math.round(inner * m.thumbRatio)));
+          const maxOffset = Math.max(0, inner - thumbLen);
+          const offset = Math.round(m.fraction * maxOffset);
+          vThumb.style.height = `${thumbLen}px`;
+          vThumb.style.transform = `translateY(${offset}px)`;
+        }
+      }
+    }
+  }
+
+  _bindScrollbarEvents() {
+    const setupAxis = (axis, track, thumb) => {
+      if (!track || !thumb) return;
+      const isX = axis === 'x';
+
+      let drag = null;
+
+      track.addEventListener('pointerdown', (e) => {
+        if (!state.img || e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+
+        const metrics = this._axisScrollMetrics(axis);
+        const rect = track.getBoundingClientRect();
+        const trackLen = (isX ? rect.width : rect.height) - 4;
+        const thumbLen = Math.max(
+          SCROLL_MIN_THUMB,
+          Math.min(Math.max(0, trackLen), Math.round(trackLen * metrics.thumbRatio))
+        );
+        const maxOffset = Math.max(1, trackLen - thumbLen);
+        const pointer = isX ? e.clientX : e.clientY;
+        const trackStart = isX ? rect.left : rect.top;
+
+        let startOffset = metrics.fraction * maxOffset;
+        if (e.target !== thumb) {
+          const local = pointer - trackStart - 2 - thumbLen / 2;
+          startOffset = Math.max(0, Math.min(maxOffset, local));
+          const nextPos = metrics.minPos + (startOffset / maxOffset) * metrics.scrollable;
+          if (isX) state.view.x = -nextPos;
+          else state.view.y = -nextPos;
+          this.scheduleRender();
+        }
+
+        drag = {
+          pointerId: e.pointerId,
+          startPointer: pointer,
+          startOffset,
+          maxOffset,
+          minPos: metrics.minPos,
+          scrollable: metrics.scrollable,
+        };
+        thumb.classList.add('is-dragging');
+        track.setPointerCapture(e.pointerId);
+      });
+
+      track.addEventListener('pointermove', (e) => {
+        if (!drag || !state.img) return;
+        const pointer = isX ? e.clientX : e.clientY;
+        const nextOffset = Math.max(
+          0,
+          Math.min(drag.maxOffset, drag.startOffset + (pointer - drag.startPointer))
+        );
+        const nextPos = drag.minPos + (nextOffset / drag.maxOffset) * drag.scrollable;
+        if (isX) state.view.x = -nextPos;
+        else state.view.y = -nextPos;
+        this.scheduleRender();
+      });
+
+      const endDrag = () => {
+        if (!drag) return;
+        drag = null;
+        thumb.classList.remove('is-dragging');
+      };
+
+      track.addEventListener('pointerup', endDrag);
+      track.addEventListener('pointercancel', endDrag);
+    };
+
+    setupAxis('x', this.scrollbars.hTrack, this.scrollbars.hThumb);
+    setupAxis('y', this.scrollbars.vTrack, this.scrollbars.vThumb);
+  }
+
   closeDraft() {
     if (state.draft.length < INTERACTION.minPolygonPoints) {
       this.cb.onNotify(
@@ -132,7 +288,10 @@ export class AnnotatorCanvas {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    if (!state.img) return;
+    if (!state.img) {
+      this._updateScrollbars();
+      return;
+    }
 
     // Subtle drop shadow behind image frame
     ctx.save();
@@ -201,6 +360,8 @@ export class AnnotatorCanvas {
         );
       });
     }
+
+    this._updateScrollbars();
   }
 
   _drawPolygon(ctx, poly, index) {
@@ -325,7 +486,7 @@ export class AnnotatorCanvas {
   }
 
   _updateCursor(screenPt) {
-    if (state.spaceHeld || state.drag?.type === 'pan') {
+    if (state.spaceHeld || state.panMode || state.drag?.type === 'pan') {
       this.canvas.style.cursor = state.drag?.type === 'pan' ? 'grabbing' : 'grab';
       return;
     }
@@ -405,8 +566,8 @@ export class AnnotatorCanvas {
         }
       }
 
-      // Pan with right button, middle button, or Space + drag
-      if (e.button === 2 || e.button === 1 || state.spaceHeld) {
+      // Pan with right button, middle button, Space + drag, or Pan mode
+      if (e.button === 2 || e.button === 1 || state.spaceHeld || state.panMode) {
         state.drag = { type: 'pan', last: m };
         this._updateCursor(m);
         return;
@@ -572,6 +733,29 @@ export class AnnotatorCanvas {
       (e) => {
         e.preventDefault();
         if (!state.img) return;
+        const unit = e.deltaMode === 1 ? 28 : e.deltaMode === 2 ? 400 : 1;
+        const dx = e.deltaX * unit;
+        const dy = e.deltaY * unit;
+
+        if (!e.ctrlKey && !e.metaKey) {
+          if (state.panMode) {
+            if (e.shiftKey && dx === 0) {
+              this.panBy(-dy, 0);
+            } else {
+              this.panBy(-dx, -dy);
+            }
+            return;
+          }
+          if (e.shiftKey) {
+            this.panBy(-(dx || dy), 0);
+            return;
+          }
+          if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 0) {
+            this.panBy(-dx, -dy);
+            return;
+          }
+        }
+
         const m = this._pointerPos(e);
         const factor = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015));
         this.zoomAt(factor, m);

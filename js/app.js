@@ -3,15 +3,15 @@
  * explicit Edit/Lock toggle, auto-save in IndexedDB, and validated UTF-8 Label.txt import/export.
  */
 
-import { AnnotatorCanvas } from './canvas.js?v=3';
-import { INTERACTION, STORAGE_KEYS, VIEW_LIMITS } from './config.js?v=3';
+import { AnnotatorCanvas } from './canvas.js?v=4';
+import { INTERACTION, STORAGE_KEYS, VIEW_LIMITS } from './config.js?v=4';
 import {
   exportLabelFile,
   extractDroppedFiles,
   importLabelFile,
   mergeImageFiles,
   normalizePrefix,
-} from './io.js?v=3';
+} from './io.js?v=4';
 import {
   currentFilename,
   currentPolys,
@@ -27,8 +27,8 @@ import {
   saveState,
   state,
   undo,
-} from './state.js?v=3';
-import { saveWorkspaceImages } from './storage.js?v=3';
+} from './state.js?v=4';
+import { saveWorkspaceImages } from './storage.js?v=4';
 import {
   $,
   applyTheme,
@@ -42,7 +42,7 @@ import {
   updateControls,
   updateCursorReadout,
   updateZoomReadout,
-} from './ui.js?v=3';
+} from './ui.js?v=5';
 
 let clearArmedFor = null;
 let clearArmTimer = null;
@@ -56,13 +56,22 @@ try {
   // Ignore storage restrictions
 }
 
-const canvas = new AnnotatorCanvas($('canvas'), {
-  onAddPolygon: (points) => addPolygon(points),
-  onChange: () => refreshAll(),
-  onCursorMove: (coords) => updateCursorReadout(coords),
-  onZoomChange: (scale) => updateZoomReadout(scale),
-  onNotify: (msg, variant) => notify(msg, variant, true),
-});
+const canvas = new AnnotatorCanvas(
+  $('canvas'),
+  {
+    onAddPolygon: (points) => addPolygon(points),
+    onChange: () => refreshAll(),
+    onCursorMove: (coords) => updateCursorReadout(coords),
+    onZoomChange: (scale) => updateZoomReadout(scale),
+    onNotify: (msg, variant) => notify(msg, variant, true),
+  },
+  {
+    hTrack: $('scrollH'),
+    hThumb: $('scrollHThumb'),
+    vTrack: $('scrollV'),
+    vThumb: $('scrollVThumb'),
+  }
+);
 
 function disarmClearButton() {
   clearArmedFor = null;
@@ -449,6 +458,18 @@ function bindEvents() {
     canvas.scheduleRender();
   });
 
+  $('btnPan').addEventListener('click', () => {
+    state.panMode = !state.panMode;
+    updateControls();
+    canvas.refreshCursor();
+    notify(
+      state.panMode
+        ? 'Pan mode ON — drag or scroll to move the image (Ctrl+Scroll to zoom, H or Esc to exit).'
+        : 'Pan mode OFF — back to drawing.',
+      'info'
+    );
+  });
+
   $('btnBatchDraw').addEventListener('click', () => {
     state.batchDraw = !state.batchDraw;
     savePreferences();
@@ -574,16 +595,30 @@ function bindEvents() {
         lockEditingPolygon();
       } else if (state.selectedIndex >= 0) {
         selectPolygon(-1);
+      } else if (state.panMode) {
+        state.panMode = false;
+        updateControls();
+        canvas.refreshCursor();
+        notify('Pan mode OFF — back to drawing.', 'info');
       }
     } else if (e.key === 'Backspace' && state.draft.length) {
       state.draft.pop();
       canvas.scheduleRender();
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedIndex >= 0) {
       deletePolygon(state.selectedIndex);
+    } else if (e.shiftKey && e.key.startsWith('Arrow') && state.img) {
+      e.preventDefault();
+      const step = 80;
+      if (e.key === 'ArrowRight') canvas.panBy(-step, 0);
+      else if (e.key === 'ArrowLeft') canvas.panBy(step, 0);
+      else if (e.key === 'ArrowDown') canvas.panBy(0, -step);
+      else if (e.key === 'ArrowUp') canvas.panBy(0, step);
     } else if (e.key === 'ArrowRight') {
       showImage(state.idx + 1);
     } else if (e.key === 'ArrowLeft') {
       showImage(state.idx - 1);
+    } else if (key === 'h' && !mod) {
+      $('btnPan').click();
     } else if (key === 'f' && !mod) {
       canvas.fit();
     } else if (key === 'b' && !mod) {
@@ -598,7 +633,7 @@ function bindEvents() {
   window.addEventListener('keyup', (e) => {
     if (e.code === 'Space') {
       state.spaceHeld = false;
-      $('canvas').style.cursor = state.editingIndex >= 0 ? 'default' : 'crosshair';
+      canvas.refreshCursor();
     }
   });
 }

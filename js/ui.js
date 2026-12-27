@@ -11,7 +11,7 @@ import {
   getFilteredEntries,
   getRecentLabels,
   state,
-} from './state.js?v=3';
+} from './state.js?v=4';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -71,6 +71,11 @@ export function updateControls() {
   $('btnRedo').disabled = !canRedo();
   $('btnToggleLabels').classList.toggle('btn--active', state.showLabels);
   $('btnBatchDraw').classList.toggle('btn--active', state.batchDraw);
+  const btnPan = $('btnPan');
+  if (btnPan) {
+    btnPan.classList.toggle('btn--active', state.panMode);
+    btnPan.setAttribute('aria-pressed', String(state.panMode));
+  }
 
   const exportCount = Object.keys(state.data).filter((n) => state.data[n]?.length).length;
   $('btnExport').disabled = exportCount === 0;
@@ -355,10 +360,18 @@ export function renderPolygonList(handlers) {
         if (!poly.illegibility) input.focus();
         return;
       }
+      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const targetIdx = findNextEnabledPolygonIndex(polys, i, e.shiftKey ? -1 : 1);
+        if (targetIdx >= 0) {
+          e.preventDefault();
+          focusPolygonInput(targetIdx);
+        }
+        return;
+      }
       if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
-        const nextIdx = i + 1;
-        if (nextIdx < polys.length) {
+        const nextIdx = findNextEnabledPolygonIndex(polys, i, 1);
+        if (nextIdx >= 0) {
           focusPolygonInput(nextIdx);
         } else {
           input.blur();
@@ -374,6 +387,13 @@ export function renderPolygonList(handlers) {
     card.append(head, input, foot);
     list.appendChild(card);
   });
+}
+
+function findNextEnabledPolygonIndex(polys, startIndex, step) {
+  for (let j = startIndex + step; j >= 0 && j < polys.length; j += step) {
+    if (!polys[j]?.illegibility) return j;
+  }
+  return -1;
 }
 
 export function focusPolygonInput(index) {

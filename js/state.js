@@ -6,15 +6,15 @@ import {
   DEFAULT_EXPORT_PREFIX,
   INTERACTION,
   STORAGE_KEYS,
-} from './config.js?v=3';
-import { orderQuadClockwise } from './geometry.js?v=3';
+} from './config.js?v=4';
+import { orderQuadClockwise } from './geometry.js?v=4';
 import {
   deleteWorkspaceImageBlobs,
   loadWorkspace,
   loadWorkspaceImages,
   persistFallbackAnnotations,
   saveWorkspaceRecord,
-} from './storage.js?v=3';
+} from './storage.js?v=4';
 
 export function clonePolys(list) {
   return (list || []).map((p) => ({
@@ -67,6 +67,8 @@ export const state = {
   drag: null,
   /** @type {boolean} */
   spaceHeld: false,
+  /** @type {boolean} When true, left-drag and wheel pan the image freely */
+  panMode: false,
   /** @type {number[] | null} */
   mouseScreen: null,
   /** @type {number[] | null} */
