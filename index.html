@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Simple bulk polygon annotation tool for Kannada signboard and milestone photos. Exports validated UTF-8 Label.txt.">
+  <title>PolyText Annotator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/variables.css?v=3">
+  <link rel="stylesheet" href="css/layout.css?v=3">
+  <link rel="stylesheet" href="css/components.css?v=3">
+</head>
+<body>
+  <div id="protocolBanner" class="protocol-banner" hidden>
+    ES modules require a local HTTP server. Run <code>python -m http.server 8000</code> in this folder and open
+    <code>http://127.0.0.1:8000/</code>.
+  </div>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="4 6 19 4 20 18 5 20"></polygon>
+          <circle cx="4" cy="6" r="1.4" fill="currentColor"></circle>
+          <circle cx="19" cy="4" r="1.4" fill="currentColor"></circle>
+          <circle cx="20" cy="18" r="1.4" fill="currentColor"></circle>
+          <circle cx="5" cy="20" r="1.4" fill="currentColor"></circle>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">PolyText Annotator</span>
+        <span class="brand-sub">Bulk labeling · Locked polygons · UTF-8 Label.txt</span>
+      </div>
+    </div>
+
+    <nav class="topbar-nav" aria-label="Workspace actions">
+      <div class="toolbar-group">
+        <button type="button" class="btn btn--primary" id="btnAddImages" title="Add images in bulk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path></svg>
+          Add Images
+        </button>
+        <button type="button" class="btn" id="btnLoadFolder" title="Load all images from a folder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+          Folder
+        </button>
+        <button type="button" class="btn" id="btnImport" title="Import an existing Label.txt to continue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          Import Label.txt
+        </button>
+      </div>
+
+      <span class="toolbar-sep" aria-hidden="true"></span>
+
+      <div class="toolbar-group">
+        <button type="button" class="btn btn--icon" id="btnPrev" title="Previous image (←)" aria-label="Previous image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button type="button" class="btn btn--icon" id="btnNext" title="Next image (→)" aria-label="Next image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+        <button type="button" class="btn btn--success" id="btnDone" title="Mark done and move to next (Ctrl+S)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          Done &amp; Next
+        </button>
+      </div>
+
+      <span class="toolbar-sep" aria-hidden="true"></span>
+
+      <div class="toolbar-group">
+        <button type="button" class="btn btn--primary" id="btnExport" title="Validate and download UTF-8 Label.txt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Export Label.txt
+        </button>
+        <button type="button" class="btn btn--icon" id="btnShortcuts" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        </button>
+        <button type="button" class="btn btn--icon" id="btnTheme" title="Toggle light/dark theme" aria-label="Toggle theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-15.66 6.36-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        </button>
+        <button type="button" class="btn btn--icon btn--danger" id="btnClearAll" title="Clear all saved progress" aria-label="Clear all saved progress">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Hidden File Inputs & Autocomplete Datalist -->
+    <input type="file" id="inputImages" accept="image/*" multiple hidden>
+    <input type="file" id="inputFolder" webkitdirectory multiple hidden>
+    <input type="file" id="inputLabel" accept=".txt" hidden>
+    <datalist id="recentLabels"></datalist>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Canvas Stage -->
+    <section class="stage" id="stage" aria-label="Annotation canvas">
+      <canvas id="canvas"></canvas>
+
+      <!-- Floating Canvas Toolbar -->
+      <div class="canvas-hud" id="canvasHud" hidden>
+        <button type="button" class="btn btn--sm btn--icon btn--ghost" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+        </button>
+        <button type="button" class="btn btn--sm btn--icon btn--ghost" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path></svg>
+        </button>
+
+        <span class="hud-sep" aria-hidden="true"></span>
+
+        <button type="button" class="btn btn--sm btn--ghost" id="btnBatchDraw" title="Draw multiple boxes without auto-focusing text input (B)">Batch Draw</button>
+        <button type="button" class="btn btn--sm btn--ghost" id="btnToggleLabels" title="Show or hide text labels on canvas">Labels</button>
+
+        <span class="hud-sep" aria-hidden="true"></span>
+
+        <button type="button" class="btn btn--sm btn--icon btn--ghost" id="btnZoomOut" title="Zoom out" aria-label="Zoom out">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+        <span class="hud-readout" id="zoomReadout">100%</span>
+        <button type="button" class="btn btn--sm btn--icon btn--ghost" id="btnZoomIn" title="Zoom in" aria-label="Zoom in">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+        <button type="button" class="btn btn--sm btn--ghost" id="btnFit" title="Fit image to screen (F)">Fit</button>
+
+        <span class="hud-sep" aria-hidden="true"></span>
+
+        <button type="button" class="btn btn--sm btn--ghost btn--danger" id="btnWipe" title="Clear all polygons on the current image (click twice)">Clear Image</button>
+      </div>
+
+      <!-- Active Edit-Mode Banner (visible only when a polygon is unlocked) -->
+      <div class="edit-banner" id="editBanner" hidden>
+        <span id="editBannerText">Editing polygon</span>
+        <button type="button" class="btn btn--sm btn--primary" id="btnLockActive">Lock (Esc)</button>
+      </div>
+
+      <!-- Empty State Dropzone -->
+      <div class="empty-stage" id="emptyStage">
+        <div class="empty-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <path d="m21 15-5-5L5 21"></path>
+            </svg>
+          </div>
+          <h2>Load milestone photos to begin</h2>
+          <p>
+            Add images in bulk, open a folder, or drop files onto this canvas.
+            You can also import an existing <code>Label.txt</code> anytime to continue.
+          </p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn--primary" id="emptyAddImages">Add Images</button>
+            <button type="button" class="btn" id="emptyLoadFolder">Load Folder</button>
+            <button type="button" class="btn" id="emptyImport">Import Label.txt</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Sidebar -->
+    <aside class="sidebar" aria-label="Queue and polygon inspector">
+      <!-- Image Queue -->
+      <div class="sidebar-section sidebar-section--queue">
+        <div class="section-header">
+          <span class="section-title">
+            Queue
+            <span class="badge badge--done" id="doneBadge">0 / 0</span>
+          </span>
+          <span class="badge" id="progressPct">0%</span>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="queue-controls">
+          <input type="search" class="search-input" id="queueSearch" placeholder="Filter by filename…" aria-label="Filter images by filename">
+          <div class="filter-tabs" role="tablist" aria-label="Queue filter">
+            <button type="button" class="filter-tab is-active" data-filter="all">All</button>
+            <button type="button" class="filter-tab" data-filter="todo">Todo</button>
+            <button type="button" class="filter-tab" data-filter="done">Done</button>
+          </div>
+        </div>
+
+        <div class="queue-list" id="queueList" role="list"></div>
+      </div>
+
+      <!-- Polygon Inspector -->
+      <div class="sidebar-section sidebar-section--inspector">
+        <div class="section-header">
+          <span class="section-title">
+            Polygons
+            <span class="badge" id="polyCountBadge">0</span>
+          </span>
+          <button type="button" class="btn btn--sm btn--ghost" id="btnMarkEmpty" title="Mark all unlabeled polygons on this image as ### illegible">Empty → ###</button>
+        </div>
+
+        <div class="poly-list" id="polyList"></div>
+
+        <div class="prefix-row">
+          <label class="prefix-label" for="exportPrefixInput" title="Path prefix written before filename in Label.txt">Path prefix</label>
+          <input type="text" class="prefix-input" id="exportPrefixInput" placeholder="images/" value="images/">
+        </div>
+
+        <div class="legend" aria-label="Polygon color legend">
+          <span class="legend-item"><span class="legend-dot" style="background: var(--color-unlabeled)"></span>Unlabeled</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--color-done)"></span>Labeled</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--color-illegible)"></span>Illegible</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--color-selected)"></span>Selected / Edit</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Status Bar -->
+  <footer class="statusbar">
+    <div class="status-left">
+      <span class="status-item status-mono" id="statusFile">No image loaded</span>
+      <span class="status-divider" aria-hidden="true"></span>
+      <span class="status-msg" id="statusMsg"></span>
+    </div>
+    <div class="status-right">
+      <span class="status-hint">Auto-lock · Edit to adjust corners · Ctrl+S done</span>
+      <span class="status-divider status-hint" aria-hidden="true"></span>
+      <span class="export-pill" id="exportPill"><span class="export-dot"></span><span id="exportStatusText">No annotations</span></span>
+      <span class="status-divider" aria-hidden="true"></span>
+      <span class="status-mono" id="statusCursor">—</span>
+    </div>
+  </footer>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Clear All Confirmation Modal -->
+  <dialog class="modal" id="clearModal">
+    <form method="dialog">
+      <div class="modal-header">
+        <h3>Clear all saved progress?</h3>
+      </div>
+      <div class="modal-body">
+        <p>
+          This removes all saved polygons, transcriptions, done marks, and clears the image list.
+          Export <strong>Label.txt</strong> first if you want a backup.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" value="cancel" class="btn" autofocus>Keep my work</button>
+        <button type="submit" value="confirm" class="btn btn--armed">Delete everything</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <dialog class="modal" id="shortcutsModal">
+    <form method="dialog">
+      <div class="modal-header">
+        <h3>Keyboard Shortcuts</h3>
+        <button type="submit" class="btn btn--sm btn--ghost" aria-label="Close">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-grid">
+          <span>Draw box</span>
+          <div class="shortcut-keys"><kbd>Click &amp; drag</kbd></div>
+
+          <span>Draw polygon (4+ pts)</span>
+          <div class="shortcut-keys"><kbd>Click</kbd> + <kbd>Enter</kbd></div>
+
+          <span>Rearrange corners</span>
+          <div class="shortcut-keys">Click <strong>Edit</strong> on card</div>
+
+          <span>Add / remove corner (editing)</span>
+          <div class="shortcut-keys">Click <strong>+</strong> / Right-click</div>
+
+          <span>Lock editing polygon</span>
+          <div class="shortcut-keys"><kbd>Esc</kbd> or <strong>Lock</strong></div>
+
+          <span>Batch Draw toggle</span>
+          <div class="shortcut-keys"><kbd>B</kbd></div>
+
+          <span>Next polygon input (typing)</span>
+          <div class="shortcut-keys"><kbd>Enter</kbd></div>
+
+          <span>Toggle ### illegible</span>
+          <div class="shortcut-keys"><kbd>I</kbd> / <kbd>Alt</kbd>+<kbd>I</kbd></div>
+
+          <span>Pan canvas</span>
+          <div class="shortcut-keys"><kbd>Space</kbd> + <kbd>Drag</kbd></div>
+
+          <span>Zoom around cursor</span>
+          <div class="shortcut-keys"><kbd>Scroll</kbd></div>
+
+          <span>Fit image to screen</span>
+          <div class="shortcut-keys"><kbd>F</kbd></div>
+
+          <span>Undo / Redo</span>
+          <div class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></div>
+
+          <span>Mark done &amp; next image</span>
+          <div class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>S</kbd></div>
+
+          <span>Previous / Next image</span>
+          <div class="shortcut-keys"><kbd>←</kbd> / <kbd>→</kbd></div>
+
+          <span>Delete selected / Undo point</span>
+          <div class="shortcut-keys"><kbd>Del</kbd> / <kbd>Backspace</kbd></div>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('protocolBanner').hidden = false;
+    }
+  </script>
+  <script type="module" src="js/app.js?v=3"></script>
+</body>
+</html>

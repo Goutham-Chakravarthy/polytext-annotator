@@ -1,0 +1,125 @@
+/* ==========================================================================
+   Design Tokens — PolyText Annotator
+   Light & Dark themes with milestone-yellow accent
+   ========================================================================== */
+
+:root {
+  /* Fonts */
+  --font-sans: "Inter", "Noto Sans Kannada", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-kannada: "Noto Sans Kannada", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+
+  /* Spacing & Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+
+  /* Layout */
+  --topbar-height: 54px;
+  --statusbar-height: 30px;
+  --sidebar-width: 340px;
+
+  /* Accent (inspired by Karnataka yellow milestone boards) */
+  --accent: #f2c200;
+  --accent-hover: #e0b200;
+  --accent-soft: rgba(242, 194, 0, 0.16);
+  --accent-ink: #1a1812;
+
+  /* Semantic Status Colors */
+  --color-done: #16a34a;
+  --color-done-soft: rgba(22, 163, 74, 0.14);
+  --color-unlabeled: #2563eb;
+  --color-illegible: #ea580c;
+  --color-selected: #eab308;
+  --color-danger: #dc2626;
+  --color-danger-soft: rgba(220, 38, 38, 0.12);
+
+  /* Light Theme Surfaces */
+  --bg-app: #f4f5f6;
+  --bg-panel: #ffffff;
+  --bg-elevated: #f8f9fa;
+  --bg-hover: #eef0f2;
+  --bg-stage: #e5e7eb;
+  --stage-dot: rgba(15, 23, 42, 0.08);
+
+  /* Light Theme Text & Borders */
+  --text-primary: #14181c;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+  --border: #dcdfe3;
+  --border-strong: #c4c9d0;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.18);
+
+  /* Transitions */
+  --transition-fast: 140ms ease;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-app: #121518;
+    --bg-panel: #1a1e22;
+    --bg-elevated: #22272c;
+    --bg-hover: #2a3037;
+    --bg-stage: #0e1012;
+    --stage-dot: rgba(255, 255, 255, 0.055);
+
+    --text-primary: #eef1f4;
+    --text-secondary: #b0b8c2;
+    --text-muted: #7e8894;
+    --border: #2e353d;
+    --border-strong: #414a55;
+
+    --accent-soft: rgba(242, 194, 0, 0.18);
+    --color-done: #22c55e;
+    --color-done-soft: rgba(34, 197, 94, 0.16);
+    --color-unlabeled: #3b82f6;
+    --color-illegible: #f97316;
+    --color-selected: #facc15;
+    --color-danger: #ef4444;
+    --color-danger-soft: rgba(239, 68, 68, 0.18);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg-app: #121518;
+  --bg-panel: #1a1e22;
+  --bg-elevated: #22272c;
+  --bg-hover: #2a3037;
+  --bg-stage: #0e1012;
+  --stage-dot: rgba(255, 255, 255, 0.055);
+
+  --text-primary: #eef1f4;
+  --text-secondary: #b0b8c2;
+  --text-muted: #7e8894;
+  --border: #2e353d;
+  --border-strong: #414a55;
+
+  --accent-soft: rgba(242, 194, 0, 0.18);
+  --color-done: #22c55e;
+  --color-done-soft: rgba(34, 197, 94, 0.16);
+  --color-unlabeled: #3b82f6;
+  --color-illegible: #f97316;
+  --color-selected: #facc15;
+  --color-danger: #ef4444;
+  --color-danger-soft: rgba(239, 68, 68, 0.18);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+
+  color-scheme: dark;
+}
