@@ -6,15 +6,15 @@ import {
   DEFAULT_EXPORT_PREFIX,
   INTERACTION,
   STORAGE_KEYS,
-} from './config.js?v=6';
-import { orderQuadClockwise } from './geometry.js?v=6';
+} from './config.js?v=8';
+import { orderQuadClockwise } from './geometry.js?v=8';
 import {
   deleteWorkspaceImageBlobs,
   loadWorkspace,
   loadWorkspaceImages,
   persistFallbackAnnotations,
   saveWorkspaceRecord,
-} from './storage.js?v=6';
+} from './storage.js?v=8';
 
 export function clonePolys(list) {
   return (list || []).map((p) => ({
@@ -67,6 +67,8 @@ export const state = {
   drag: null,
   /** @type {boolean} */
   spaceHeld: false,
+  /** @type {boolean} While held, cursor turns into pointer mode to select polygons & edit labels */
+  ctrlHeld: false,
   /** @type {boolean} When true, left-drag and wheel pan the image freely */
   panMode: false,
   /** @type {number[] | null} */

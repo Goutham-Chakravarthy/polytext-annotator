@@ -3,15 +3,16 @@
  * explicit Edit/Lock toggle, auto-save in IndexedDB, and validated UTF-8 Label.txt import/export.
  */
 
-import { AnnotatorCanvas } from './canvas.js?v=6';
-import { INTERACTION, STORAGE_KEYS, VIEW_LIMITS } from './config.js?v=6';
+import { AnnotatorCanvas } from './canvas.js?v=8';
+import { INTERACTION, STORAGE_KEYS, VIEW_LIMITS } from './config.js?v=8';
 import {
   exportLabelFile,
   extractDroppedFiles,
   importLabelFile,
   mergeImageFiles,
   normalizePrefix,
-} from './io.js?v=6';
+} from './io.js?v=8';
+import { initRenameModal } from './renamer.js?v=8';
 import {
   currentFilename,
   currentPolys,
@@ -27,8 +28,8 @@ import {
   saveState,
   state,
   undo,
-} from './state.js?v=6';
-import { saveWorkspaceImages } from './storage.js?v=6';
+} from './state.js?v=8';
+import { saveWorkspaceImages } from './storage.js?v=8';
 import {
   $,
   applyTheme,
@@ -42,7 +43,7 @@ import {
   updateControls,
   updateCursorReadout,
   updateZoomReadout,
-} from './ui.js?v=6';
+} from './ui.js?v=8';
 
 let clearArmedFor = null;
 let clearArmTimer = null;
@@ -60,6 +61,14 @@ const canvas = new AnnotatorCanvas(
   $('canvas'),
   {
     onAddPolygon: (points) => addPolygon(points),
+    onSelectPolygon: (index, opts) => {
+      selectPolygon(index);
+      const card = $('polyList').children[index];
+      card?.scrollIntoView({ block: 'nearest' });
+      if (opts?.focusInput) {
+        focusPolygonInput(index);
+      }
+    },
     onChange: () => refreshAll(),
     onCursorMove: (coords) => updateCursorReadout(coords),
     onZoomChange: (scale) => updateZoomReadout(scale),
@@ -366,6 +375,11 @@ function bindEvents() {
   $('btnLoadFolder').addEventListener('click', openFolder);
   $('emptyLoadFolder').addEventListener('click', openFolder);
 
+  initRenameModal({
+    onNotify: (msg, variant, toast) => notify(msg, variant, toast),
+    onRenamedFiles: (files) => handleIncomingFiles(files),
+  });
+
   $('inputImages').addEventListener('change', (e) => {
     handleIncomingFiles(e.target.files);
     e.target.value = '';
@@ -577,6 +591,13 @@ function bindEvents() {
     const mod = e.ctrlKey || e.metaKey;
     const isTyping = e.target instanceof HTMLElement && e.target.matches('input, textarea');
 
+    if (e.key === 'Control' || e.key === 'Meta') {
+      if (!state.ctrlHeld) {
+        state.ctrlHeld = true;
+        canvas.refreshHoverAndCursor();
+      }
+    }
+
     if (mod && e.key.toLowerCase() === 's') {
       e.preventDefault();
       if (!e.repeat) markDoneAndNext();
@@ -657,8 +678,17 @@ function bindEvents() {
   window.addEventListener('keyup', (e) => {
     if (e.code === 'Space') {
       state.spaceHeld = false;
-      canvas.refreshCursor();
+      canvas.refreshHoverAndCursor();
+    } else if (e.key === 'Control' || e.key === 'Meta') {
+      state.ctrlHeld = false;
+      canvas.refreshHoverAndCursor();
     }
+  });
+
+  window.addEventListener('blur', () => {
+    state.ctrlHeld = false;
+    state.spaceHeld = false;
+    canvas.refreshHoverAndCursor();
   });
 }
 

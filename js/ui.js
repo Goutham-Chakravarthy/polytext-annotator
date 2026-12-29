@@ -3,7 +3,7 @@
  * with explicit Lock/Edit controls, autocomplete labels, toasts, and status bar.
  */
 
-import { handleNudiKeydown } from './kannada.js?v=6';
+import { handleNudiKeydown } from './kannada.js?v=8';
 import {
   canRedo,
   canUndo,
@@ -12,7 +12,7 @@ import {
   getFilteredEntries,
   getRecentLabels,
   state,
-} from './state.js?v=6';
+} from './state.js?v=8';
 
 export const $ = (id) => document.getElementById(id);
 

@@ -9,22 +9,24 @@
  *     are that polygon's corners unlocked for rearranging.
  */
 
-import { COLORS, INTERACTION, VIEW_LIMITS, getPolygonColor } from './config.js?v=6';
+import { COLORS, INTERACTION, VIEW_LIMITS, getPolygonColor } from './config.js?v=8';
 import {
   imgToScreen,
   isNearPoint,
   midpoint,
+  pointInPolygon,
   polygonAnchor,
+  polygonArea,
   rectFromCorners,
   screenToImg,
-} from './geometry.js?v=6';
+} from './geometry.js?v=8';
 import {
   currentPolys,
   markDataChanged,
   pushUndoSnapshot,
   saveState,
   state,
-} from './state.js?v=6';
+} from './state.js?v=8';
 
 const SCROLL_MIN_THUMB = 28;
 const SCROLL_OVERSCROLL_CAP = 120;
@@ -122,6 +124,55 @@ export class AnnotatorCanvas {
 
   refreshCursor() {
     this._updateCursor(state.mouseScreen);
+  }
+
+  refreshHoverAndCursor() {
+    if (!state.img || !state.mouseScreen) {
+      if (state.hoveredIndex !== -1) {
+        state.hoveredIndex = -1;
+        this.scheduleRender();
+      }
+      this._updateCursor(state.mouseScreen);
+      return;
+    }
+
+    const canSelect =
+      state.ctrlHeld &&
+      !state.drag &&
+      !state.draft.length &&
+      state.editingIndex < 0 &&
+      !state.spaceHeld &&
+      !state.panMode;
+
+    const nextHover = canSelect ? this._hitTestPolygon(state.mouseScreen) : -1;
+    if (nextHover !== state.hoveredIndex) {
+      state.hoveredIndex = nextHover;
+      this.scheduleRender();
+    }
+    this._updateCursor(state.mouseScreen);
+  }
+
+  _hitTestPolygon(screenPt) {
+    if (!state.img || !screenPt) return -1;
+    const imgPt = [
+      (screenPt[0] - state.view.x) / state.view.s,
+      (screenPt[1] - state.view.y) / state.view.s,
+    ];
+    const polys = currentPolys();
+    let bestIdx = -1;
+    let bestArea = Infinity;
+    for (let i = 0; i < polys.length; i++) {
+      const pts = polys[i]?.points;
+      if (!pts || pts.length < 3) continue;
+      if (pointInPolygon(imgPt, pts)) {
+        const area = polygonArea(pts);
+        if (area < bestArea) {
+          bestArea = area;
+          bestIdx = i;
+        }
+      }
+    }
+    return bestIdx;
   }
 
   _axisScrollMetrics(axis) {
@@ -520,6 +571,11 @@ export class AnnotatorCanvas {
       this.canvas.style.cursor = 'default';
       return;
     }
+    // Ctrl held -> pointer/select mode (pointer over a polygon, default over empty canvas)
+    if (state.ctrlHeld && state.editingIndex < 0) {
+      this.canvas.style.cursor = this._hitTestPolygon(screenPt) >= 0 ? 'pointer' : 'default';
+      return;
+    }
     // All polygons are locked -> always ready to draw cleanly
     this.canvas.style.cursor = 'crosshair';
   }
@@ -536,6 +592,7 @@ export class AnnotatorCanvas {
 
       this.canvas.setPointerCapture(e.pointerId);
       const m = this._pointerPos(e);
+      state.ctrlHeld = Boolean(e.ctrlKey || e.metaKey);
 
       // In EDIT MODE, right-clicking a corner removes it (if > 4 corners remain)
       if (e.button === 2 && state.editingIndex >= 0) {
@@ -623,6 +680,16 @@ export class AnnotatorCanvas {
         return;
       }
 
+      // CTRL + CLICK: Select polygon under cursor and focus its text field
+      if (state.ctrlHeld && state.editingIndex < 0 && !state.draft.length) {
+        const hitIdx = this._hitTestPolygon(m);
+        if (hitIdx >= 0) {
+          state.hoveredIndex = hitIdx;
+          this.cb.onSelectPolygon?.(hitIdx, { focusInput: true });
+        }
+        return;
+      }
+
       // LOCKED DRAW MODE (default):
       // Never grab, move, or select existing polygons! Always draw a new shape cleanly.
       if (!state.draft.length) {
@@ -656,6 +723,7 @@ export class AnnotatorCanvas {
     this.canvas.addEventListener('pointermove', (e) => {
       if (!state.img) return;
       const m = this._pointerPos(e);
+      state.ctrlHeld = Boolean(e.ctrlKey || e.metaKey);
       state.mouseScreen = m;
       state.mouseImg = screenToImg(m[0], m[1], state.view, state.img);
       this.cb.onCursorMove(state.mouseImg);
@@ -679,6 +747,16 @@ export class AnnotatorCanvas {
           state.drag.snapshotted = true;
         }
         state.drag.poly.points[state.drag.vertexIdx] = state.mouseImg;
+      } else if (
+        state.ctrlHeld &&
+        !state.draft.length &&
+        state.editingIndex < 0 &&
+        !state.spaceHeld &&
+        !state.panMode
+      ) {
+        state.hoveredIndex = this._hitTestPolygon(m);
+      } else if (state.hoveredIndex >= 0) {
+        state.hoveredIndex = -1;
       }
 
       this._updateCursor(m);
